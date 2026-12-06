@@ -63,3 +63,12 @@ function polarheadstick_clear_fn(inst)
 	
 	inst.constructionname = "polarbearhead"
 end
+
+polarheadstick_merm_init_fn = polarheadstick_init_fn -- These aren't necessary but clears log errors
+polarheadstick_merm_clear_fn = polarheadstick_clear_fn
+
+polarheadstick_pig_init_fn = polarheadstick_init_fn
+polarheadstick_pig_clear_fn = polarheadstick_clear_fn
+
+polarheadstick_walrus_init_fn = polarheadstick_init_fn
+polarheadstick_walrus_clear_fn = polarheadstick_clear_fn

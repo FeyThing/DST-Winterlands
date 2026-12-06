@@ -55,15 +55,14 @@ local function ShouldChase(inst)
 	local target = inst.components.combat and inst.components.combat.target
 	
 	if target and IsProperEmperor(inst) then
-		local in_castle = TheWorld.components.emperorpenguinspawner:IsInstInsideCastle(target)
-		if not in_castle then
+		if not TheWorld.components.emperorpenguinspawner:IsInstInsideCastle(target) then
 			inst.components.combat:GiveUp()
+			
+			return false
 		end
-		
-		return in_castle
 	end
 	
-	return not IsOnTower(inst)
+	return not inst:HasTag("prespin") and not IsOnTower(inst)
 end
 
 local function ShouldSpin(inst)
@@ -74,7 +73,7 @@ end
 --
 
 local function GetWanderHome(inst)
-	return inst.components.knownlocations and inst.components.knownlocations:GetLocation("rookery")
+	return (not inst:HasTag("prespin") and inst.components.knownlocations) and inst.components.knownlocations:GetLocation("rookery") or nil
 end
 
 local function GetWanderDistFn(inst)
@@ -145,6 +144,8 @@ function Emperor_PenguinBrain:OnStart()
 		
 		BrainCommon.PanicTrigger(self.inst),
 		BrainCommon.ElectricFencePanicTrigger(self.inst),
+		
+		FailIfSuccessDecorator(ConditionWaitNode(function() return not self.inst:HasTag("prespin") end, "Block While Sprinning")),
 		
 		IfNode(function() return ShouldCallGuards(self.inst) end, "Call Guards",
 			ActionNode(function() self.inst.sg:GoToState("summon_guards") end)),

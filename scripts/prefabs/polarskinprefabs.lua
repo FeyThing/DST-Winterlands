@@ -136,7 +136,7 @@ table.insert(prefs, CreatePrefabSkin("ms_polarheadstick_walrus", {
 	assets = {},
 	base_prefab = "polarheadstick",
 	type = "item",
-	build_name_override = "polarwalrus_head",
+	build_name_override = "polar_walrus_head",
 	rarity = "ModMade",
 	skin_tags = {"POLAR", "POLARHEADSTICK", "CRAFTABLE"},
 }))

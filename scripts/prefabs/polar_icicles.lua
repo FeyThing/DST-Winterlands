@@ -253,7 +253,7 @@ local function OnTimerDone(inst, data)
 end
 
 local function CanMouseThrough(inst)
-	return inst:HasTag("ignoremouse")
+	return inst:HasTag("ignoremouse"), true
 end
 
 local function fn()

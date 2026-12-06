@@ -1,9 +1,11 @@
 local assets_bear = {
-	Asset("ANIM", "anim/polarbear_head.zip"),
+	Asset("ANIM", "anim/polar_bear_head.zip"),
+	Asset("ANIM", "anim/polar_pig_head.zip"),
+	Asset("ANIM", "anim/polar_merm_head.zip"),
 }
 
 local assets_walrus = {
-	Asset("ANIM", "anim/polarwalrus_head.zip"),
+	Asset("ANIM", "anim/polar_walrus_head.zip"),
 }
 
 local prefabs = {
@@ -32,7 +34,22 @@ local function OnWorked(inst)
 	if not inst:HasTag("burnt") then
 		inst.AnimState:PlayAnimation("hit")
 		inst.AnimState:PushAnimation(inst.awake and "idle_awake" or "idle_asleep")
+		
+		if inst.components.inventory then
+			inst.components.inventory:DropEverything(true)
+		end
 	end
+end
+
+local function OnBurnt(inst)
+	if inst.components.trader ~= nil then
+		inst:RemoveComponent("trader")
+	end
+	if inst.components.inventory ~= nil then
+		inst.components.inventory:DropEverything()
+	end
+	
+	DefaultBurntStructureFn(inst)
 end
 
 local function OnFullMoon(inst, isfullmoon)
@@ -55,11 +72,21 @@ local function OnSave(inst, data)
 	if inst:HasTag("burnt") or (inst.components.burnable and inst.components.burnable:IsBurning()) then
 		data.burnt = true
 	end
+	data.constructed = inst.constructed
+	data.spawnedhat = inst.spawnedhat
 end
 
 local function OnLoad(inst, data)
-	if data and data.burnt then
-		inst.components.burnable.onburnt(inst)
+	if data then
+		if data.burnt then
+			inst.components.burnable.onburnt(inst)
+		end
+		if data.constructed then
+			inst.constructed = true
+		end
+		if data.spawnedhat then
+			inst.spawnedhat = true
+		end
 	end
 	
 	-- When skin is applied, materials already placed needs to drop (polarheadstick_init_fn), except on reload, we don't want that
@@ -88,6 +115,74 @@ local function OnHaunt(inst, haunter)
 	return false
 end
 
+local function ShouldAcceptItem(inst, item, doer)
+	return item.components.equippable and item.components.equippable.equipslot == EQUIPSLOTS.HEAD, "GENERIC"
+end
+
+local function OnGetItem(inst, giver, item)
+	local equipslot = item.components.equippable.equipslot
+	local current = inst.components.inventory:GetEquippedItem(equipslot)
+	
+	if current then
+		inst.components.inventory:DropItem(current, true, true)
+	end
+	
+	inst.components.inventory:Equip(item)
+end
+
+local function OnEquipped(inst, data)
+	if not inst.components.inventory.isloading then
+		inst.SoundEmitter:PlaySound("stageplay_set/mannequin/swap")
+	end
+end
+
+local function InitHat(inst)
+	if not inst.spawnedhat and inst.components.inventory then
+		local hatprefab
+		
+		if not inst.constructed then
+			if IsSpecialEventActive(SPECIAL_EVENTS.HALLOWED_NIGHTS) and math.random() < 0.5 then
+				hatprefab = "pumpkinhat"
+			elseif IsSpecialEventActive(SPECIAL_EVENTS.WINTERS_FEAST) and math.random() < 0.25 then
+				hatprefab = "winterhat"
+			end
+		end
+		
+		if inst.prefab == "polarwalrushead" then
+			hatprefab = "walrushat"
+		end
+		
+		if hatprefab then
+			local hat = SpawnPrefab(hatprefab)
+			
+			if hat.components.pumpkinhatcarvable and hat.SetFaceSymbols then
+				local parts = {}
+				
+				local PumpkinHatCarvable = require("components/pumpkinhatcarvable")
+				local num_vars = PumpkinHatCarvable.VARS_PER_TOOL
+				local num_parts = #PumpkinHatCarvable.PARTS
+				local num_tools = 3
+				
+				for i = 1, num_parts do
+					table.insert(parts, math.random(num_vars * num_tools))
+				end
+				hat:SetFaceSymbols(unpack(parts))
+			end
+			
+			if hat then
+				inst.components.inventory:Equip(hat)
+			end
+		end
+	end
+	
+	if inst.constructed and inst.flies and inst.flies:IsValid() then
+		inst.flies:Hide()
+	end
+	
+	inst.hattask = nil
+	inst.spawnedhat = true
+end
+
 --	TODO: Add bunnyman head
 --	TODO: Add burnt strings and getstatus
 
@@ -104,6 +199,8 @@ local function create_common(bankandbuild, combattags, combatnottags)
 	inst.AnimState:PlayAnimation("idle_asleep")
 	
 	inst:AddTag("beaverchewable")
+	inst:AddTag("canwearhat")
+	inst:AddTag("equipmentmodel")
 	inst:AddTag("mobhead_combat")
 	inst:AddTag("structure")
 	
@@ -126,11 +223,19 @@ local function create_common(bankandbuild, combattags, combatnottags)
 	
 	inst:AddComponent("inspectable")
 	
+	inst:AddComponent("inventory")
+	
 	inst:AddComponent("lootdropper")
 	
 	inst:AddComponent("hauntable")
 	inst.components.hauntable.cooldown = TUNING.HAUNT_COOLDOWN_MEDIUM
 	inst.components.hauntable:SetOnHauntFn(OnHaunt)
+	
+	inst:AddComponent("trader")
+	inst.components.trader:SetAbleToAcceptTest(ShouldAcceptItem)
+	inst.components.trader.onaccept = OnGetItem
+	inst.components.trader.deleteitemonaccept = false
+	inst.components.trader.acceptnontradable = true
 	
 	inst:AddComponent("workable")
 	inst.components.workable:SetWorkAction(ACTIONS.HAMMER)
@@ -139,7 +244,8 @@ local function create_common(bankandbuild, combattags, combatnottags)
 	inst.components.workable.onfinish = OnFinish
 	
 	MakeSmallBurnable(inst, nil, nil, true)
-	MakeSmallPropagator(inst)
+	inst.components.burnable:SetOnBurntFn(OnBurnt)
+	MakeMediumPropagator(inst)
 	
 	inst.OnSave = OnSave
 	inst.OnLoad = OnLoad
@@ -151,11 +257,15 @@ local function create_common(bankandbuild, combattags, combatnottags)
 	local scale = inst.face_left and 1 or -1
 	inst.AnimState:SetScale(scale, 1)
 	
+	inst:ListenForEvent("equip", OnEquipped)
+	
+	inst.hattask = inst:DoTaskInTime(0, InitHat)
+	
 	return inst
 end
 
 local function create_bearhead()
-	local inst = create_common("polarbear_head", {"bear", "bearger"})
+	local inst = create_common("polar_bear_head", {"bear", "bearger"})
 	
 	if not TheWorld.ismastersim then
 		return inst
@@ -165,7 +275,7 @@ local function create_bearhead()
 end
 
 local function create_walrushead()
-	local inst = create_common("polarwalrus_head", {"walrus"})
+	local inst = create_common("polar_walrus_head", {"walrus"})
 	
 	if not TheWorld.ismastersim then
 		return inst
@@ -174,11 +284,12 @@ local function create_walrushead()
 	return inst
 end
 
---
+--	Builder prefabs
 
 local function OnConstructed(inst, doer)
 	local concluded = inst.constructionname ~= nil
-	for _, v in ipairs(CONSTRUCTION_PLANS[inst.prefab] or {}) do
+	
+	for i, v in ipairs(CONSTRUCTION_PLANS[inst.prefab] or {}) do
 		if inst.components.constructionsite:GetMaterialCount(v.type) < v.amount then
 			concluded = false
 			break
@@ -189,6 +300,8 @@ local function OnConstructed(inst, doer)
 		local head = SpawnPrefab(inst.constructionname)
 		
 		if head then
+			head.constructed = true
+			
 			head.Transform:SetPosition(inst.Transform:GetWorldPosition())
 			head.AnimState:PlayAnimation("hit")
 			head.AnimState:PushAnimation("idle_asleep")
@@ -248,8 +361,8 @@ local function builder_common(constructioname)
 	inst:AddTag("constructionsite")
 	inst:AddTag("structure")
 	
-	inst.AnimState:SetBank("polarbear_head")
-	inst.AnimState:SetBuild("polarbear_head")
+	inst.AnimState:SetBank("polar_bear_head")
+	inst.AnimState:SetBuild("polar_bear_head")
 	inst.AnimState:PlayAnimation("idle_stick")
 	
 	inst.constructionname = constructioname
@@ -346,4 +459,4 @@ return Prefab("polarbearhead", create_bearhead, assets_bear, prefabs), -- New he
 	Prefab("polarheadstick_pig", builder_pig, assets_bear, prefabs),
 	Prefab("polarheadstick_walrus", builder_walrus, assets_bear, prefabs),
 	
-	MakePlacer("polarheadstick_placer", "polarbear_head", "polarbear_head", "idle_stick")
+	MakePlacer("polarheadstick_placer", "polar_bear_head", "polar_bear_head", "idle_stick")

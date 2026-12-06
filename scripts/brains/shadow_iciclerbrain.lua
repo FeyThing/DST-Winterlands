@@ -2,6 +2,8 @@ require "behaviours/wander"
 require "behaviours/chaseandattack"
 require "behaviours/follow"
 
+local BrainCommon = require("brains/braincommon")
+
 local MIN_FOLLOW = TUNING.SHADOW_ICICLER_ATTACK_RANGE * 0.6
 local MED_FOLLOW = TUNING.SHADOW_ICICLER_ATTACK_RANGE * 0.8
 local MAX_FOLLOW = 30
@@ -49,6 +51,9 @@ end
 
 function Shadow_IciclerBrain:OnStart()
 	local root = PriorityNode({
+		BrainCommon.PanicTriggerShadowCreature(self.inst),
+		BrainCommon.RunAwayFromQueenTorch(self.inst),
+		
 		WhileNode(function() return ShouldAttack(self) end, "Attack", ChaseAndAttack(self.inst, 100)),
 		WhileNode(function() return ShouldHarass(self) end, "Harass",
 			PriorityNode({

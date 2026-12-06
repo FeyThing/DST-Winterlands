@@ -66,7 +66,9 @@ return {
 					width = 0,
 					height = 0,
 					visible = true,
-					properties = {}
+					properties = {
+						["data.named.name"] = "Herbert"
+					}
 				}
 			}
 		}

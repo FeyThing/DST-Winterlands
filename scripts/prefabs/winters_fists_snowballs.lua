@@ -54,6 +54,8 @@ local function DoRelease(inst, target)
 				if inst._collided then
 					target.components.combat:GetAttacked(attacker or inst, TUNING.WINTERS_FISTS_DAMAGE_SNOWBALL)
 				end
+				
+				target:PushEvent("knockback", {knocker = inst, radius = 2, strengthmult = 1, disablecollision = true})
 			end
 		end
 	end
@@ -147,6 +149,7 @@ local function RollingTask(inst)
 	end
 	
 	local ispassable = TheWorld.Map:IsPassableAtPoint(x, 0, z)
+	
 	if not ispassable or inst:GetTimeAlive() >= TUNING.WINTERS_FISTS_SNOWBALL_GIANT_MAXTIME then
 		SpawnPrefab(not ispassable and "splash_green" or "splash_snow_fx").Transform:SetPosition(x, 0, z)
 		inst:Remove()
@@ -210,7 +213,9 @@ local function OnHit(inst, attacker, target)
 end
 
 local function OnCollide(inst, other)
-	if other and other:IsValid() and inst:IsValid() and other ~= inst.components.complexprojectile.attacker then
+	local x, y, z = inst.Transform:GetWorldPosition()
+	
+	if y <= 0.2 and other and other:IsValid() and inst:IsValid() and other ~= inst.components.complexprojectile.attacker then
 		inst._collided = other
 		inst.components.complexprojectile:Hit(other)
 	end

@@ -40,7 +40,13 @@ local function HopIntoOcean(inst)
 end
 
 local function ShouldRunAway(inst)
-	return TheWorld.components.emperorpenguinspawner and TheWorld.components.emperorpenguinspawner.defeated
+	local defeated = TheWorld.components.emperorpenguinspawner and TheWorld.components.emperorpenguinspawner.defeated
+	
+	if defeated and inst.components.drownable then
+		inst.components.drownable.enabled = false -- For guards who spawn after the defeat
+	end
+	
+	return defeated
 end
 
 local function GetWaterFn(inst)
@@ -76,6 +82,7 @@ local function ShouldRecoverStamina(inst)
 		inst._timerunning = nil
 		return false
 	end
+	
 	if inst.recovering_stamina then
 		inst._timerunning = nil
 		return true
@@ -87,13 +94,14 @@ local function ShouldRecoverStamina(inst)
 			inst._timerunning = t
 		end
 		if inst._staminatime == nil then
-			inst._staminatime = 5.5 + math.random() * 1.5
+			inst._staminatime = GetRandomMinMax(TUNING.PENGUIN_GUARD_CHASE_PANT_TIME.min, TUNING.PENGUIN_GUARD_CHASE_PANT_TIME.max)
 		end
 		
 		return t - inst._timerunning > inst._staminatime
 	end
 	
 	inst._timerunning = nil
+	
 	return false
 end
 

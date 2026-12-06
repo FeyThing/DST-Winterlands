@@ -43,6 +43,7 @@ return Class(function(self, inst)
 					self:SpawnGuards(math.random(1, 2))
 				end)
 			end
+			
 			if attacker and self.emperor.components.combat then
 				if self.emperor.attackerUSERIDs and attacker.userid then
 					self.emperor.attackerUSERIDs[attacker.userid] = true
@@ -50,6 +51,8 @@ return Class(function(self, inst)
 				
 				self.emperor.components.combat:SuggestTarget(attacker)
 			end
+			
+			TheWorld.lastwasicecastleprovoked = GetTime()
 		end
 	end
 	
@@ -276,7 +279,7 @@ return Class(function(self, inst)
 	--	Building castle rules...
 	
 	local CASTLE_AVOID_TAGS = {"antlion_sinkhole_blocker", "birdblocker", "blocker", "playerowned", "structure", "wall", "character", "monster"}
-	local CASTLE_AVOID_NOT_TAGS = {"icecastlepart", "penguinicepart", "INLIMBO", "player"}
+	local CASTLE_AVOID_NOT_TAGS = {"boulder", "icecastlepart", "penguinicepart", "INLIMBO", "player"}
 	
 	function self:GetValidCastlePos(pt, force)
 		local valid = force or false

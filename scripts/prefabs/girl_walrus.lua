@@ -21,7 +21,7 @@ SetSharedLootTable("girl_walrus", {
 	{"goldnugget", 		0.8},
 	{"meat", 			1},
 	{"walrus_bagpipe", 	1},
-	{"walrus_beartrap", 0.5},
+--	{"walrus_beartrap", 0.5},
 	{"walrus_tusk", 	0.5},
 })
 
@@ -217,9 +217,9 @@ local function EquipTools(inst)
 		if inst.components.inventory and #inst.components.inventory:GetItemsWithTag("walrus_beartrap") < TUNING.GIRL_WALRUS_MAX_TRAPS then
 			local trap = SpawnPrefab("walrus_beartrap")
 			
-			if trap.components.finiteuses then
+			--[[if trap.components.finiteuses then
 				trap.components.finiteuses:Use(math.ceil(trap.components.finiteuses:GetUses() * math.random(5, 7) * 0.1))
-			end
+			end]]
 			inst.components.inventory:GiveItem(trap)
 		end
 	end

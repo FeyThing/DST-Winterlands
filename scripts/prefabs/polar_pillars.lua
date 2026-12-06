@@ -7,6 +7,12 @@ local assets_small = {
 	Asset("ANIM", "anim/pillar_ice_med.zip"),
 }
 
+local PILLAR_LOOTDROPPER_LOOT = {
+	bluegem = 0.5,
+	bluegem_shards = 4.25,
+	ice = 95.25,
+}
+
 local function GetPolarMistScale(inst)
 	return math.random(6, 8)
 end
@@ -108,56 +114,63 @@ local function DoRainProtection(inst)
 	inst.rainprotected = newtargets
 end
 
-local DROP_ITEMS_DIST_MIN = 2
-local DROP_ITEMS_DIST_VARIANCE = 6
-local function DropLightningItems(inst, items)
-	local x, _, z = inst.Transform:GetWorldPosition()
-	local num_items = #items
+local ICICLE_TAGS = {"bigicicle"}
 
-	for i, item_prefab in ipairs(items) do
-		local dist = DROP_ITEMS_DIST_MIN + DROP_ITEMS_DIST_VARIANCE * math.random()
-		local theta = TWOPI * math.random()
-
-		inst:DoTaskInTime(i * 5 * FRAMES, function()
-			local item = SpawnPrefab(item_prefab)
-			item.Transform:SetPosition(x + dist * math.cos(theta), 20, z + dist * math.sin(theta))
-
-			if i == num_items then
-				inst._lightning_drop_task:Cancel()
-				inst._lightning_drop_task = nil
-			end 
-		end)
-	end
-end
-
-local ICICLE_TAGS = { "bigicicle" }
-local MIN_DROP_ICE_LIGHTNING = 3
-local MAX_DROP_ICE_LIGHTNING = 5
-local function OnLightningStrike(inst, pos)
-	local icicles = TheSim:FindEntities(pos.x, pos.y, pos.z, 18, ICICLE_TAGS)
+local function DropNearbyIcicles(inst, pos)
+	local icicles = TheSim:FindEntities(pos.x, pos.y, pos.z, TUNING.POLAR_ICICLE_LIGHTNING_BREAK_RANGE, ICICLE_TAGS)
+	
 	for i, icicle in ipairs(icicles) do
 		local dist = math.sqrt(icicle:GetDistanceSqToPoint(pos.x, pos.y, pos.z))
 		local break_time = 0.5 * (dist / 12)
 		
 		icicle:DoTaskInTime(break_time, function()
-			if icicle:IsValid() and icicle.DoGrow then
-				icicle:DoGrow(true)
+			if icicle:IsValid() and icicle.StartBreaking then
+				icicle:StartBreaking()
 			end
 		end)
 	end
+end
 
-	if inst._lightning_drop_task then
-		return
+local function OnLightningStrike(inst, pos)
+	if inst.components.pillarlootdropper then
+		inst.components.pillarlootdropper:LootDebris(nil, pos, nil, nil, true)
 	end
-
-	local num_items = math.random(MIN_DROP_ICE_LIGHTNING, MAX_DROP_ICE_LIGHTNING)
-	local items_to_drop = {  }
-
-	for i = 1, num_items do
-		table.insert(items_to_drop, "ice")
+	
+	if inst.SoundEmitter then
+		inst.SoundEmitter:PlaySound("polarsounds/pillarquakes/icequake")
 	end
+	
+	inst:DropNearbyIcicles(pos)
+	ShakeAllCameras(CAMERASHAKE.FULL, 1.25, 0.03, 0.5, inst, 6)
+end
 
-	inst._lightning_drop_task = inst:DoTaskInTime(20*FRAMES, DropLightningItems, items_to_drop)
+local function OnWorked(inst, worker, workleft, numworks)
+	if not (worker and worker:HasTag("epic")) and inst.components.pillarlootdropper then
+		inst.components.pillarlootdropper:LootDebris(worker)
+	end
+	
+	if inst.SoundEmitter then
+		inst.SoundEmitter:PlaySound("polarsounds/pillarquakes/icequake")
+	end
+	
+	inst:DropNearbyIcicles(inst:GetPosition())
+	ShakeAllCameras(CAMERASHAKE.FULL, 1.25, 0.03, 0.5, inst, 6)
+end
+
+local function AlwaysRecoil(inst, worker, tool, numworks)
+	return true, numworks
+end
+
+local function IsLowPriorityAction(act)
+	return act == nil or act.action ~= ACTIONS.MINE
+end
+
+local function CanMouseThrough(inst)
+	if ThePlayer and ThePlayer.components.playeractionpicker then
+		local lmb, rmb = ThePlayer.components.playeractionpicker:DoGetMouseActions(inst:GetPosition(), inst)
+		
+		return IsLowPriorityAction(rmb) and IsLowPriorityAction(lmb), true
+	end
 end
 
 local function commonfn()
@@ -166,13 +179,14 @@ local function commonfn()
 	inst.entity:AddTransform()
 	inst.entity:AddAnimState()
 	inst.entity:AddMiniMapEntity()
+	inst.entity:AddSoundEmitter()
 	inst.entity:AddNetwork()
 	
 	MakeObstaclePhysics(inst, 2.5)
 	
 	inst:AddTag("antlion_sinkhole_blocker")
 	inst:AddTag("birdblocker")
-	inst:AddTag("NOCLICK")
+	inst:AddTag("frozen")
 	
 	local scale = math.random() > 0.5 and 1 or -1
 	inst.AnimState:SetScale(scale, 1)
@@ -189,6 +203,8 @@ local function shadefn()
 	
 	inst:AddTag("blizzardprotection")
 	inst:AddTag("icecaveshelter")
+	
+	inst.CanMouseThrough = CanMouseThrough
 	
 	inst.MiniMapEntity:SetIcon("pillar_polarcave.png")
 	
@@ -217,6 +233,9 @@ local function shadefn()
 	
 	inst.rainprotected = {}
 	
+	inst:AddComponent("pillarlootdropper")
+	inst.components.pillarlootdropper:SetLoot(PILLAR_LOOTDROPPER_LOOT)
+	
 	inst:AddComponent("periodicspawner")
 	inst.components.periodicspawner:SetRandomTimes(TUNING.POLAR_ICICLE_SPAWNTIME, 0)
 	inst.components.periodicspawner:SetPrefab("polar_icicle")
@@ -231,7 +250,15 @@ local function shadefn()
 	inst.components.lightningblocker:SetBlockRange(TUNING.SHADE_POLAR_RANGE)
 	inst.components.lightningblocker:SetOnLightningStrike(OnLightningStrike)
 	
+	inst:AddComponent("timer")
+	
+	inst:AddComponent("workable")
+	inst.components.workable:SetWorkAction(ACTIONS.MINE)
+	inst.components.workable:SetOnWorkCallback(OnWorked)
+	inst.components.workable:SetShouldRecoilFn(AlwaysRecoil)
+	
 	inst.CanSpawnIcicleAtPoint = CanSpawnIcicleAtPoint
+	inst.DropNearbyIcicles = DropNearbyIcicles
 	inst.DoRainProtection = DoRainProtection
 	inst.OnSave = OnSave
 	inst.OnLoad = OnLoad
@@ -251,6 +278,8 @@ local function smallfn()
 	inst.AnimState:PlayAnimation("idle")
 	
 	--inst.MiniMapEntity:SetIcon("iceboulder.png")
+	
+	inst:AddTag("NOCLICK")
 	
 	inst.entity:SetPristine()
 	

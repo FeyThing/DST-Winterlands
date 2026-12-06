@@ -44,7 +44,7 @@ local function KeepTarget(inst, target)
 end
 
 local HOSTILE_TAGS = {"hostile", "monster"}
-local HOSTILE_NOT_TAGS = {"INLIMBO", "isdead", "player", "penguin_emperor"}
+local HOSTILE_NOT_TAGS = {"INLIMBO", "isdead", "player", "penguin_emperor", "noattack", "notarget", "invisible", "brightmare", "brightmareboss", "shadowcreature"}
 
 local function RetargetFn(inst)
 	local targets = {}
@@ -273,7 +273,7 @@ local function PushMusic(inst)
 	if ThePlayer == nil or not inst:HasTag("hostile") then
 		inst._playingmusic = false
 	else
-		local is_near = ThePlayer:IsNear(inst, TUNING.EMPEROR_PENGUIN_CASTLE_RANGE * (inst._playingmusic and 2 or 1))
+		local is_near = ThePlayer:IsNear(inst, TUNING.EMPEROR_PENGUIN_CASTLE_RANGE * (inst._playingmusic and 4 or 2))
 		inst._playingmusic = is_near
 		
 		if is_near and not (TheWorld.components.emperorpenguinspawner and TheWorld.components.emperorpenguinspawner.defeated) then

@@ -1,7 +1,7 @@
 name = "The Winterlands"
 author = "ADM, Feything, Gearless, LukaS, Notka 󰀃"
 
-version = "1.4.10"
+version = "1.4.11"
 local info_version = "󰀔 [ Version "..version.." ]"
 
 description = info_version..[[ Sunny Side Up-date

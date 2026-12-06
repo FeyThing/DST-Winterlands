@@ -8,16 +8,16 @@ local function IsProperEmperor(inst)
 end
 
 local HOSTILE_TAGS = {"hostile", "monster"} -- Non-hostile-players snowball targets
-local HOSTILE_NOT_TAGS = {"INLIMBO", "isdead", "player", "penguin_emperor"}
+local HOSTILE_NOT_TAGS = {"INLIMBO", "isdead", "notarget", "player", "penguin_emperor", "brightmare", "brightmareboss", "shadowcreature"}
 
 local PENGUIN_GUARDS_TAGS = {"penguin_guard"}
 local PENGUIN_GUARDS_NOT_TAGS = {"isdead"}
 
-local COLLISION_RADIUS = 1.2
-local BOUNCE_ANGLE_VARIANCE = 20
+local COLLISION_RADIUS = 0.8
+local BOUNCE_ANGLE_VARIANCE = 16
 
 local BOUNCE_OFF_TAGS = {"wall", "polarcastletower", "structure", "_inventoryitem", "_combat"}
-local BOUNCE_OFF_NOT_TAGS = {"INLIMBO", "isdead"}
+local BOUNCE_OFF_NOT_TAGS = {"INLIMBO", "isdead", "brightmare", "brightmareboss", "notarget", "invisible", "shadowcreature"}
 
 local BOUNCE_STRUCTURE_RETRY_TIME = 0.25
 local BOUNCE_TARGET_RETRY_TIME = 0.1
@@ -39,12 +39,8 @@ local function SpinOnUpdate(inst)
 	local x, y, z = inst.Transform:GetWorldPosition()
 	local rot = inst.Transform:GetRotation()
 	
-	local ents = TheSim:FindEntities(
-		x + math.cos(rot * DEGREES) * COLLISION_RADIUS,
-		y,
-		z + -math.sin(rot * DEGREES) * COLLISION_RADIUS,
-		1.2, nil, BOUNCE_OFF_NOT_TAGS, BOUNCE_OFF_TAGS)
-		
+	local ents = TheSim:FindEntities(x + math.cos(rot * DEGREES) * COLLISION_RADIUS, y, z + -math.sin(rot * DEGREES) * COLLISION_RADIUS, 1.2, nil, BOUNCE_OFF_NOT_TAGS, BOUNCE_OFF_TAGS)
+	
 	if #ents > 0 then
 		local t = GetTime()
 		local target = ents[1]
@@ -59,7 +55,9 @@ local function SpinOnUpdate(inst)
 					target.components.heavyobstaclephysics:ForceDropPhysics()
 					inst.SoundEmitter:PlaySound("dontstarve/wilson/hit")
 				end
-				target.components.inventoryitem:DoDropPhysics(x, y, z, true)
+				
+				local tx, ty, tz = target.Transform:GetWorldPosition()
+				target.components.inventoryitem:DoDropPhysics(tx, ty, tz, true, 0.24)
 			end
 			
 			if target.components.workable then
@@ -97,8 +95,8 @@ local function GetSummonGuardNums(inst)
 end
 
 local events = {
-	CommonHandlers.OnSink(), -- Useful for Emperor only (TODO: seems c_spawned emperor can get stuck sinking over and over when escaping)
-	CommonHandlers.OnFallInVoid(),
+	--CommonHandlers.OnSink(), 	(now added in the game since knockback update)
+	--CommonHandlers.OnFallInVoid(),
 	
 	--[[EventHandler("emperor_entertower", function(inst)
 		if inst.components.health and not inst.components.health:IsDead() and not inst.sg:HasStateTag("busy") then
@@ -353,11 +351,11 @@ local states = { -- PRO TIP: KillAllSounds on any new state, slide loop tends to
 		onupdate = function(inst)
 			local time = inst.sg.timeinstate
 			
-			if inst._juggle_tower and (time < 40 * FRAMES or inst.wants_to_call_guards) then
+			if not (inst._juggle_tower and inst._juggle_tower:IsValid()) or time < 40 * FRAMES or inst.wants_to_call_guards then
 				return
 			end
 			
-			local x, y, z = inst.Transform:GetWorldPosition()
+			local x, y, z = inst._juggle_tower.Transform:GetWorldPosition()
 			
 			if time >= inst.sg.statemem.next_throw_time then
 				local pattern = TUNING.EMPEROR_PENGUIN_SNOWBALL_TYPE_THROWS
@@ -394,16 +392,20 @@ local states = { -- PRO TIP: KillAllSounds on any new state, slide loop tends to
 					local snowball = SpawnPrefab("winters_fists_snowball")
 					
 					if snowball then
-						snowball.Transform:SetPosition(x, y + 1.5, z)
-						
 						if snowball.SetSize then
 							snowball:SetSize(size)
 						end
 						if snowball.ThrowAt then
 							snowball:ThrowAt(target:GetPosition(), inst)
 						elseif snowball.components.complexprojectile then
-							snowball.components.complexprojectile:SetLaunchOffset(Vector3(0, 1.5, 0))
+							snowball.components.complexprojectile:SetLaunchOffset(Vector3(0, TUNING.EMPEROR_PENGUIN_SNOWBALL_SPAWNOFFSET_Y, 0))
 							snowball.components.complexprojectile:Launch(target:GetPosition(), inst)
+						end
+						
+						 if snowball.Physics then
+							snowball.Physics:Teleport(x, y + TUNING.EMPEROR_PENGUIN_SNOWBALL_SPAWNOFFSET_Y, z)
+						else
+							snowball.Transform:SetPosition(x, y + TUNING.EMPEROR_PENGUIN_SNOWBALL_SPAWNOFFSET_Y, z)
 						end
 					end
 				end
@@ -442,24 +444,29 @@ local states = { -- PRO TIP: KillAllSounds on any new state, slide loop tends to
 	
 	State{
 		name = "emperor_spin",
-		tags = {"busy", "canrotate", "nointerrupt"},
+		tags = {"busy", "canrotate", "nointerrupt", "prespin", "spinning"},
 		
 		onenter = function(inst)
 			inst.AnimState:PlayAnimation("emperor_spin_pre")
 			inst.AnimState:PushAnimation("emperor_spin_loop", false)
 			inst.AnimState:PushAnimation("emperor_spin_fast_loop")
 			inst.SoundEmitter:KillAllSounds()
-			inst.Physics:Stop()
+			inst:AddTag("prespin")
 			
+			inst.Physics:Stop()
 			inst.Physics:ClearCollisionMask()
 			inst.Physics:SetCollisionMask(
 				COLLISION.WORLD,
 				COLLISION.OBSTACLES
 			)
 			
+			inst._collided_times = {}
 			inst.sg.statemem.last_spin_waw = GetTime()
 			
-			inst._collided_times = {}
+			if inst.components.combat then
+				inst.components.combat:SetPlayerStunlock(PLAYERSTUNLOCK.RARELY)
+			end
+			
 			if inst.components.timer and not inst.components.timer:TimerExists("keepspinning") then
 				inst.components.timer:StartTimer("keepspinning", TUNING.EMPEROR_PENGUIN_SPIN_DURATION)
 			end
@@ -506,6 +513,7 @@ local states = { -- PRO TIP: KillAllSounds on any new state, slide loop tends to
 		
 		onexit = function(inst)
 			inst.SoundEmitter:KillSound("spinLoop")
+			inst:RemoveTag("prespin")
 			
 			inst.Physics:ClearCollisionMask()
 			inst.Physics:SetCollisionMask(
@@ -516,6 +524,10 @@ local states = { -- PRO TIP: KillAllSounds on any new state, slide loop tends to
 			)
 			
 			inst._collided_times = {}
+			
+			if inst.components.combat then
+				inst.components.combat:SetPlayerStunlock(nil)
+			end
 		end,
 	},
 	

@@ -592,11 +592,12 @@ local function OnEntityWake(inst)
 end
 
 local function OnSave(inst, data)
-	
+	data.ignoretimer = inst.components.timer and not inst.components.timer:TimerExists("undo_terraforming")
 end
 
 local function OnLoad(inst, data)
-	if inst.components.timer and not inst.components.timer:TimerExists("undo_terraforming") then
+	if not (data and data.ignoretimer) and inst.components.timer and not inst.components.timer:TimerExists("undo_terraforming") then
+		-- This will no longer occur when spawned by commands for people who wants to do map making with these terraformers, but we needed this for a bug fix originally
 		inst.components.timer:StartTimer("undo_terraforming", 10)
 	end
 end

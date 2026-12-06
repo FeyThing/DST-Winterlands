@@ -2,6 +2,7 @@ local ENV = env
 GLOBAL.setfenv(1, GLOBAL)
 
 local PLANT_DEFS = require("prefabs/farm_plant_defs").PLANT_DEFS
+local WEED_DEFS = require("prefabs/weed_defs").WEED_DEFS
 
 local function MakeGrowTimes(germination_min, germination_max, full_grow_min, full_grow_max)
 	local grow_time = {}
@@ -335,6 +336,16 @@ for k, data in pairs(PLANT_DEFS) do
 		if OldSeasonStressTest == nil then
 			OldSeasonStressTest = PolarUpvalue(Prefabs[data.prefab].fn, "SeasonStressTest")
 			PolarUpvalue(Prefabs[data.prefab].fn, "SeasonStressTest", SeasonStressTest)
+		end
+		
+		MakeSnowAndDirtToggleable(inst, {symbol = "soil01", build = "dirt_to_polar_builds", clearbuild = "farm_soil"})
+	end)
+end
+
+for k, data in pairs(WEED_DEFS) do
+	ENV.AddPrefabPostInit(data.prefab, function(inst)
+		if not TheWorld.ismastersim then
+			return
 		end
 		
 		MakeSnowAndDirtToggleable(inst, {symbol = "soil01", build = "dirt_to_polar_builds", clearbuild = "farm_soil"})

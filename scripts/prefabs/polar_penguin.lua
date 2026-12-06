@@ -89,7 +89,9 @@ local function fn()
 		inst.components.combat:SetRetargetFunction(1, RetargetFn)
 	end
 	
-	inst:AddComponent("drownable")
+	if inst.components.drownable == nil then
+		inst:AddComponent("drownable")
+	end
 	
 	if inst.components.herdmember then
 		inst.components.herdmember.herdprefab = "polar_penguinherd"

@@ -87,6 +87,7 @@ local prefabs = {
 	"oceanfishableflotsam",
 	"penguin",
 	"perd",
+	"pillars",
 	"pond",
 	"rabbit",
 	"rainometer",

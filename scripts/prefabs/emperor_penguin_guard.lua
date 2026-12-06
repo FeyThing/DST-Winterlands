@@ -27,19 +27,21 @@ local brain = require("brains/emperor_penguin_guardbrain")
 
 local MAX_TARGET_SHARES = 5
 local SHARE_TARGET_DIST = 20
-local MAX_CHASEAWAY_DIST_SQ = 40 * 40
+local MAX_CHASEAWAY_DIST_SQ = 25 * 25
 
 local function KeepTarget(inst, target)
 	if TheWorld.components.emperorpenguinspawner and TheWorld.components.emperorpenguinspawner.defeated then
 		return false
 	end
 	
+	local t = GetTime()
+	
 	local pos = inst.components.knownlocations and (inst.components.knownlocations:GetLocation("herd") or inst.components.knownlocations:GetLocation("rookery"))
 	if pos and target:GetDistanceSqToPoint(pos:Get()) < MAX_CHASEAWAY_DIST_SQ * 2 then
 		return true
 	elseif TheWorld.components.emperorpenguinspawner and TheWorld.components.emperorpenguinspawner:IsInstInsideCastle(target) then
 		return true
-	elseif inst.components.combat.lastwasattackedbytargettime + 3 >= GetTime() then
+	elseif inst.components.combat.lastwasattackedbytargettime + 3 >= t or (TheWorld.lastwasicecastleprovoked and (TheWorld.lastwasicecastleprovoked + 3 >= t)) then
 		return true
 	end
 	
@@ -47,7 +49,7 @@ local function KeepTarget(inst, target)
 end
 
 local HOSTILE_TAGS = {"hostile", "monster"}
-local HOSTILE_NOT_TAGS = {"INLIMBO", "isdead", "player", "penguin_emperor"}
+local HOSTILE_NOT_TAGS = {"INLIMBO", "isdead", "player", "penguin_emperor", "noattack", "notarget", "invisible", "brightmare", "brightmareboss", "shadowcreature"}
 
 local function RetargetFn(inst)
 	local emperor = TheWorld.components.emperorpenguinspawner and TheWorld.components.emperorpenguinspawner.emperor
@@ -67,7 +69,9 @@ local function RetargetFn(inst)
 		end
 		
 		local target = emperor.components.combat.target
-		if target and not (target.components.health and target.components.health:IsDead()) and not table.contains(targets, target) then
+		if target and not (target.components.health and target.components.health:IsDead()) and not table.contains(targets, target)
+			and not (target.components.sleeper and target.components.sleeper:IsHibernating()) then
+			
 			table.insert(targets, target)
 		end
 		
@@ -79,6 +83,7 @@ local function RetargetFn(inst)
 	--	If none, just protect from baddies around
 	local x, y, z = inst.Transform:GetWorldPosition()
 	local ents = TheSim:FindEntities(x, y, z, TUNING.EMPEROR_PENGUIN_CASTLE_RANGE, nil, HOSTILE_NOT_TAGS, HOSTILE_TAGS)
+	
 	for i, enemy in ipairs(ents) do
 		if not (enemy:HasTag("penguin") and not enemy:HasTag("player")) and enemy.components.combat then
 			table.insert(targets, enemy)
@@ -156,6 +161,10 @@ local function OnDefeated(inst, data)
 	if inst._extraegg == nil then
 		inst._extraegg = inst:DoTaskInTime(2 + math.random() * 6, inst.DoExtraEgg)
 	end
+	
+	if inst.components.drownable then
+		inst.components.drownable.enabled = false
+	end
 end
 
 local function OnEnterNewState(inst, data)
@@ -222,6 +231,8 @@ local function fn()
 	inst.components.combat:SetRange(TUNING.PENGUIN_GUARD_ATTACK_DIST)
 	inst.components.combat:SetKeepTargetFunction(KeepTarget)
 	
+	inst:AddComponent("drownable")
+	
 	inst:AddComponent("health")
 	inst.components.health:SetMaxHealth(TUNING.PENGUIN_GUARD_HEALTH)
 	
@@ -230,7 +241,8 @@ local function fn()
 	inst:AddComponent("inventory")
 	
 	inst:AddComponent("locomotor")
-	inst.components.locomotor.walkspeed = 0.75
+	inst.components.locomotor.runspeed = TUNING.PENGUIN_GUARD_RUN_SPEED
+	inst.components.locomotor.walkspeed = TUNING.PENGUIN_GUARD_WALK_SPEED
 	
 	inst:AddComponent("lootdropper")
 	inst.components.lootdropper:SetChanceLootTable("penguin_guard")
