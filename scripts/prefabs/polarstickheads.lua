@@ -2,6 +2,7 @@ local assets_bear = {
 	Asset("ANIM", "anim/polar_bear_head.zip"),
 	Asset("ANIM", "anim/polar_pig_head.zip"),
 	Asset("ANIM", "anim/polar_merm_head.zip"),
+	Asset("ANIM", "anim/polar_wildbore_head.zip"), -- SW
 }
 
 local assets_walrus = {
@@ -451,6 +452,16 @@ local function builder_walrus()
 	return inst
 end
 
+local function builder_wildbore()
+	local inst = builder_common("wildborehead")
+	
+	if not TheWorld.ismastersim then
+		return inst
+	end
+	
+	return inst
+end
+
 return Prefab("polarbearhead", create_bearhead, assets_bear, prefabs), -- New heads
 	Prefab("polarwalrushead", create_walrushead, assets_walrus, prefabs),
 	
@@ -458,5 +469,6 @@ return Prefab("polarbearhead", create_bearhead, assets_bear, prefabs), -- New he
 	Prefab("polarheadstick_merm", builder_merm, assets_bear, prefabs),
 	Prefab("polarheadstick_pig", builder_pig, assets_bear, prefabs),
 	Prefab("polarheadstick_walrus", builder_walrus, assets_bear, prefabs),
+	Prefab("polarheadstick_wildbore", builder_wildbore, assets_bear, prefabs),
 	
 	MakePlacer("polarheadstick_placer", "polar_bear_head", "polar_bear_head", "idle_stick")

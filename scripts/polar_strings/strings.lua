@@ -170,6 +170,7 @@ local RECIPE_DESC = STRINGS.RECIPE_DESC
 	STRINGS.SKIN_NAMES.ms_polarheadstick_merm = "Merm Head"
 	STRINGS.SKIN_NAMES.ms_polarheadstick_pig = "Pig Head"
 	STRINGS.SKIN_NAMES.ms_polarheadstick_walrus = "Walrus Head"
+	STRINGS.SKIN_NAMES.ms_polarheadstick_wildbore = "Wildbore Head"
 	STRINGS.SKIN_NAMES.ms_polarmoosehat_white = "Hornamented Ushanka"
 	STRINGS.SKIN_NAMES.ms_treasurechest_polarice = "\"Ice Box\""
 	
@@ -188,6 +189,7 @@ local RECIPE_DESC = STRINGS.RECIPE_DESC
 	STRINGS.SKIN_DESCRIPTIONS.ms_polarheadstick_merm = "Give off a fearsome sight and smell to anyone entering your turf."
 	STRINGS.SKIN_DESCRIPTIONS.ms_polarheadstick_pig = "Let those pigs know this place is no ham-usement park."
 	STRINGS.SKIN_DESCRIPTIONS.ms_polarheadstick_walrus = "Up this neatly stacked pile of blow dart pipes, their owner rest here."
+	STRINGS.SKIN_DESCRIPTIONS.ms_polarheadstick_wildbore = "It's all fun and games under the sun, except for this piggy."
 	STRINGS.SKIN_DESCRIPTIONS.ms_polarmoosehat_white = "Twigs, bones... anything 'fur holding this loose hat together!"
 	STRINGS.SKIN_DESCRIPTIONS.ms_treasurechest_polarice = "Got no gears for the real thing? Afraid you'll have to make do with this."
 	

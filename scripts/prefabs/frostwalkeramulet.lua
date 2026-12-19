@@ -38,6 +38,16 @@ local function OnEquip(inst, owner)
 	end
 	inst.icebrigde_task = inst:DoPeriodicTask(0.25, function() inst:FormIceBridge(owner) end)
 	
+	inst.freezefn = function(owner, data)
+		if data and data.attacker and data.attacker.components.freezable and ShouldProcOnAttackedOrBlocked(inst, owner, data) then
+			data.attacker.components.freezable:AddColdness(TUNING.FROSTWALKERAMULET_COLDNESS)
+			data.attacker.components.freezable:SpawnShatterFX()
+			
+			inst.components.fueled:DoDelta(TUNING.FROSTWALKERAMULET_FUEL_ON_ATTACKED * inst.components.fueled.maxfuel)
+		end
+	end
+	inst:ListenForEvent("attacked", inst.freezefn, owner)
+	
 	if owner.components.slipperyfeet then
 		owner.components.slipperyfeet:SetSlipperinessModifier(inst, TUNING.FROSTWALKERAMULET_SLIPPINESS)
 	end
@@ -55,9 +65,16 @@ local function OnUnequip(inst, owner)
 		inst.icebrigde_task = nil
 	end
 	
+	inst:RemoveEventCallback("attacked", inst.freezefn, owner)
+	
 	if owner.components.slipperyfeet then
 		owner.components.slipperyfeet:RemoveSlipperinessModifier(inst)
 	end
+end
+
+local function OnEquipToModel(inst, owner, from_ground)
+	-- Intentionally keeping the icebrigde_task going
+	inst:RemoveEventCallback("attacked", inst.freezefn, owner)
 end
 
 local function OnEnabledSetBonus(inst)
@@ -158,6 +175,7 @@ local function fn()
 	inst.components.equippable.is_magic_dapperness = true
 	inst.components.equippable:SetOnEquip(OnEquip)
 	inst.components.equippable:SetOnUnequip(OnUnequip)
+	inst.components.equippable:SetOnEquipToModel(OnEquipToModel)
 	
 	inst:AddComponent("fueled")
 	inst.components.fueled.fueltype = FUELTYPE.MAGIC

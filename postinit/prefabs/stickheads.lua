@@ -3,6 +3,7 @@ GLOBAL.setfenv(1, GLOBAL)
 
 local MOB_HEADS = {
 	pighead = {newbank = "polar_pig_head", tags = {"pig", "pigtype"}},
+	wildborehead = {newbank = "polar_wildbore_head", tags = {"pig", "pigtype"}},
 	mermhead = {newbank = "polar_merm_head", tags = {"merm"}},
 }
 

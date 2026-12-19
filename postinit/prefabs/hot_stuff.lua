@@ -12,7 +12,7 @@ local SNOWBLOCK = TUNING.SNOW_BLOCK_RANGES
 	snow_melt: 	Keep snow away for a little longer after we're gone
 --]]
 
-local FIRES = {
+local HOT_STUFF = {
 	--	Fire sources
 	campfire = 					{fuel_rate = FUELMULT.CAMPFIRE},
 	cotl_tabernacle_level1 = 	{fuel_rate = FUELMULT.CAMPFIRE},
@@ -20,17 +20,19 @@ local FIRES = {
 	cotl_tabernacle_level3 = 	{fuel_rate = FUELMULT.FIREPIT},
 	firepit = 					{fuel_rate = FUELMULT.FIREPIT},
 	portablefirepit = 			{fuel_rate = FUELMULT.CAMPFIRE, 	snow_block = 0}, -- snow_block done by portable_campfirefire to override default fire range
-	torch = 					{fuel_rate = FUELMULT.TORCH, 		snow_block = SNOWBLOCK.TORCH, 		snow_melt = true}, -- snow interactions work with Wilson's skills
+	torch = 					{fuel_rate = FUELMULT.TORCH, 		snow_block = SNOWBLOCK.TORCH, 		snow_melt = true, torch = true}, -- snow interactions work with Wilson's skills
 	lighter = 					{fuel_rate = FUELMULT.TORCH},
 	
 	--	Super hot
+	cave_vent_mite = 			{snow_block = 4, 														snow_melt = true},
+	cave_vent_rock = 			{snow_block = 6},
 	emberlight = 				{prot_range = PROTECTION.FIRE, 		snow_block = SNOWBLOCK.FIRE, 		snow_melt = true},
 	dragonflyfurnace = 			{snow_block = 6},
 	lava_pond = 				{snow_block = 6},
 	saladfurnace = 				{snow_block = 6},
 	stafflight = 				{prot_range = PROTECTION.FIRE, 		snow_block = SNOWBLOCK.STAR, 		snow_melt = true},
 	
-	--	Just visual (also check trees postinit)
+	--	Covers ground / Just visual (also check trees postinit)
 	mermthrone = 				{snow_block = 6},
 	penguin_ice = 				{snow_block = 12},
 	winona_teleport_pad = 		{snow_block = 4},
@@ -40,6 +42,13 @@ local FIRES = {
 	character_fire = 			{prot_range = PROTECTION.CREATURE, 										snow_melt = true},
 	fire = 						{prot_range = PROTECTION.FIRE, 											snow_melt = true},
 	portable_campfirefire = 	{prot_range = PROTECTION.CAMPFIRE, 	snow_block = SNOWBLOCK.FIRE_SMALL, 	snow_melt = true},
+	
+	--	Mod Compat
+	chimineafire = 				{prot_range = PROTECTION.CAMPFIRE, 										snow_melt = true},
+	obsidianfirefire = 			{prot_range = PROTECTION.CAMPFIRE * 2, 									snow_melt = true},
+	tarlamp = 					{fuel_rate = FUELMULT.TORCH, 		snow_block = SNOWBLOCK.TORCH, 		snow_melt = true, torch = true},
+	
+	palmleaf_hut = 				{snow_block = 4},
 }
 
 local function SetPolarstormRate(inst)
@@ -86,8 +95,8 @@ end
 
 --
 
-for prefab, data in pairs(FIRES) do
-	local istorch = prefab == "torch"
+for prefab, data in pairs(HOT_STUFF) do
+	local istorch = data.torch -- Queen's torch is intentionally not included, it's not hot fire
 	
 	ENV.AddPrefabPostInit(prefab, function(inst)
 		if data.prot_range then

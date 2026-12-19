@@ -39,10 +39,14 @@ function polarheadstick_init_fn(inst, build_name)
 		inst:SetPrefabName("polarheadstick_merm")
 		
 		inst.constructionname = "mermhead"
-	elseif build_name == "polarwalrus_head" then
+	elseif build_name == "polar_walrus_head" then
 		inst:SetPrefabName("polarheadstick_walrus")
 		
 		inst.constructionname = "polarwalrushead"
+	elseif build_name == "wildbore_head" then
+		inst:SetPrefabName("polarheadstick_wildbore")
+		
+		inst.constructionname = "wildborehead"
 	end
 	
 	if inst.net_constructionname then
@@ -72,3 +76,6 @@ polarheadstick_pig_clear_fn = polarheadstick_clear_fn
 
 polarheadstick_walrus_init_fn = polarheadstick_init_fn
 polarheadstick_walrus_clear_fn = polarheadstick_clear_fn
+
+polarheadstick_wildbore_init_fn = polarheadstick_init_fn
+polarheadstick_wildbore_clear_fn = polarheadstick_clear_fn

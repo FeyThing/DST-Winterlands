@@ -445,6 +445,7 @@ end
 
 local function placer_onupdatetransform(inst)
 	local pos = inst:GetPosition()
+	local cx, cy, cz = TheWorld.Map:GetTileCenterPoint(pos:Get())
 	local targets = TheSim:FindEntities(pos.x, 0, pos.z, TUNING.POLARICE_PLOW_TARGET_DIST, PLOW_TARGET_TAGS)
 	local oldtarget = inst._placer_plowtarget
 	local target
@@ -469,6 +470,7 @@ local function placer_onupdatetransform(inst)
 		oldtarget.AnimState:SetAddColour(0, 0, 0, 1)
 	end
 	if not target then
+		inst.Transform:SetPosition(cx, cy, cz)
 		inst.outline.AnimState:SetMultColour(1, 1, 1, 1)
 	end
 end
@@ -506,7 +508,7 @@ local function placer_fn()
 	inst.AnimState:SetLightOverride(1)
 	
 	inst:AddComponent("placer")
-	inst.components.placer.snap_to_tile = true
+	--inst.components.placer.snap_to_tile = true
 	
 	inst.components.placer.onupdatetransform = placer_onupdatetransform
 	inst.components.placer.override_build_point_fn = placer_override_build_point

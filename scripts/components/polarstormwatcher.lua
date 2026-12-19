@@ -95,10 +95,11 @@ end
 
 function PolarStormWatcher:UpdatePolarStormWalkSpeed_Internal(level)
     if level and self.polarstormspeedmult < 1 then
-        if level < TUNING.SANDSTORM_FULL_LEVEL or
-		self.inst.components.playervision:HasGoggleVision() or
-		self.inst.components.playervision:HasGhostVision() or
-		self.inst.components.rider:IsRiding() then
+        if level < TUNING.SANDSTORM_FULL_LEVEL
+			or self.inst.components.playervision:HasGoggleVision()
+			or self.inst.components.playervision:HasGhostVision()
+			or self.inst.components.rider:IsRiding() then
+			
             self.inst.components.locomotor:RemoveExternalSpeedMultiplier(self.inst, "polarstorm")
         else
             self.inst.components.locomotor:SetExternalSpeedMultiplier(self.inst, "polarstorm", self.polarstormspeedmult)

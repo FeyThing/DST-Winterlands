@@ -200,3 +200,4 @@ CONSTRUCTION_PLANS["polarheadstick"] = 			{Ingredient("polarbearfur", 2), Ingred
 CONSTRUCTION_PLANS["polarheadstick_merm"] = 	{Ingredient("froglegs", 2), Ingredient("pondfish", 1)}
 CONSTRUCTION_PLANS["polarheadstick_pig"] = 		{Ingredient("pigskin", 2), Ingredient("meat", 1)}
 CONSTRUCTION_PLANS["polarheadstick_walrus"] = 	{Ingredient("walrus_tusk", 2), Ingredient("walrushat", 1)}
+CONSTRUCTION_PLANS["polarheadstick_wildbore"] = {Ingredient("pigskin", 2), Ingredient("bamboo", 2)}

@@ -141,6 +141,17 @@ table.insert(prefs, CreatePrefabSkin("ms_polarheadstick_walrus", {
 	skin_tags = {"POLAR", "POLARHEADSTICK", "CRAFTABLE"},
 }))
 
+if rawget(_G, "IA_SW_CONFIG") then
+	table.insert(prefs, CreatePrefabSkin("ms_polarheadstick_wildbore", {
+		assets = {},
+		base_prefab = "polarheadstick",
+		type = "item",
+		build_name_override = "wildbore_head",
+		rarity = "ModMade",
+		skin_tags = {"POLAR", "POLARHEADSTICK", "CRAFTABLE"},
+	}))
+end
+
 table.insert(prefs, CreatePrefabSkin("ms_minerhat_boreal", {
 	assets = {
 		Asset("DYNAMIC_ANIM", "anim/dynamic/minerhat_boreal.zip"),

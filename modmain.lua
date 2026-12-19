@@ -223,4 +223,9 @@ for _, v in pairs(brains) do
 end
 
 require("brains/braincommon_polar")
+
+--	Commands & Funny
+
 require("polarcommands")
+
+modimport("postinit/modcompatibility")

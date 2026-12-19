@@ -174,6 +174,7 @@ local ITEMS = {
 	"ms_polarheadstick_merm",
 	"ms_polarheadstick_pig",
 	"ms_polarheadstick_walrus",
+	"ms_polarheadstick_wildbore",
 	"ms_treasurechest_polarice",
 	"ms_polarmoosehat_white",
 	"ms_treasurechest_polarice",
