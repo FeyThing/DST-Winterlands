@@ -15,7 +15,7 @@ local MIN_TEMPERATURE = -31
 local MAX_TEMPERATURE = 100
 
 local FLOATEROBJECT_TAGS = {"floaterobject"}
-local IGNORE_ICE_TAGS = {"activeprojectile", "oceanshoalspawner", "irreplaceable", "flying", "FX", "DECOR", "INLIMBO", "NOCLICK"}
+local IGNORE_ICE_TAGS = {"activeprojectile", "oceanshoalspawner", "irreplaceable", "flying", "FX", "DECOR", "INLIMBO"}--, "NOCLICK"} 	(sharkboi_arena_shadow has this)
 local ICE_CRACK_TAGS = {"ice_crack_fx"}
 
 local TILE_RADIUS_PLUS_OVERHANG = ((TILE_SCALE / 2) + 1) * 1.4142
@@ -362,6 +362,8 @@ return Class(function(self, inst)
 		else
 			local level = self:GetDataAtTile(tx, ty)
 			self:SetIceStateAtIndex(index, level, true)
+			
+			self:SpawnIceShadowsAtPoint(cx, cy, cz)
 		end
 		
 		self:SetIceStateAtIndex(index, "cracking", nil)
@@ -373,6 +375,25 @@ return Class(function(self, inst)
 	function self:CreateIceAtPoint(x, y, z, ice_duration, ignore_holes)
 		local tx, ty = _map:GetTileCoordsAtPoint(x, y, z)
 		self:CreateIceAtTile(tx, ty, ice_duration, ignore_holes)
+	end
+	
+	local ICE_SHADOWS_AVOID_TAGS = {"blocker", "polariceplow_workable"}
+	
+	function self:SpawnIceShadowsAtPoint(x, y, z)
+		if math.random() <= TUNING.POLAR_ICEGEN_SHADOWS_CHANCES.tile then
+			for i = 1, #TUNING.POLAR_ICEGEN_SHADOWS_CHANCES.cluster do
+				if math.random() <= TUNING.POLAR_ICEGEN_SHADOWS_CHANCES.cluster[i] then
+					local sx, sz = GetRandomWithVariance(x, 4), GetRandomWithVariance(z, 4)
+					local ents = TheSim:FindEntities(sx, y, sz, 1.5, ICE_SHADOWS_AVOID_TAGS)
+					
+					if #ents == 0 and _map:GetTileAtPoint(sx, y, sz) == WORLD_TILES.POLAR_ICE and _map:IsSurroundedByWaterOrIce(sx, y, sz, 3.5) then
+						local shadow = SpawnPrefab("sharkboi_arena_shadow")
+						shadow.Transform:SetPosition(sx, 0, sz)
+						shadow:RollItem()
+					end
+				end
+			end
+		end
 	end
 	
 	-- The hand of destruction

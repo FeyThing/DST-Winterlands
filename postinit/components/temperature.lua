@@ -35,9 +35,9 @@ local Temperature = require("components/temperature")
 	end
 	
 	local OldOnUpdate = Temperature.OnUpdate
-	function Temperature:OnUpdate(...)
+	function Temperature:OnUpdate(dt, applyhealthdelta, ...)
 		if TheWorld.components.polarstorm == nil then
-			OldOnUpdate(self, ...)
+			OldOnUpdate(self, dt, applyhealthdelta, ...)
 			
 			return
 		end
@@ -50,7 +50,7 @@ local Temperature = require("components/temperature")
 			self:RemoveModifier("polarblizzard")
 		end
 		
-		return OldOnUpdate(self, ...)
+		return OldOnUpdate(self, dt, applyhealthdelta, ...)
 	end
 	
 	--	Note: Unlike other stats for Timefreeze Watch buff time reduction, see prefabs/polarbuffs at wandatimefreeze_ontemperaturedelta

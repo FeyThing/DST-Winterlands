@@ -120,10 +120,10 @@ local function blocker()
 	inst:AddTag("NOBLOCK")
 	inst:AddTag("snowblocker")
 	
+	inst:ListenForEvent("snowblockrangedirty", OnSnowBlockRangeDirty)
+	
 	inst._snowblockrange = net_smallbyte(inst.GUID, "snowwave_blocker._snowblockrange", "snowblockrangedirty")
 	inst._snowblockrange:set(6) -- For debug spawn, always set manually otherwise :3
-	
-	inst:ListenForEvent("snowblockrangedirty", OnSnowBlockRangeDirty)
 	
 	inst.entity:SetPristine()
 	

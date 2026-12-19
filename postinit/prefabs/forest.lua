@@ -102,6 +102,9 @@ for i, v in ipairs(cave_shards) do
 		
 		inst:AddComponent("arcticfoolfishsavedata")
 		
+		 -- Doesn't actually do anything by itself here but this can be required by some items (ex: frostwalkeramulet), in case other mods add water in caves
+		inst:AddComponent("polarice_manager")
+		
 		inst:AddComponent("polarflowerspawner")
 	end)
 end

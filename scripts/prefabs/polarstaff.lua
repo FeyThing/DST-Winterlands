@@ -16,13 +16,44 @@ local function OnUnequip(inst, owner)
 	owner.AnimState:Hide("ARM_carry")
 	
 	if inst:HasTag("antlerstick") and owner.components.slipperyfeet then
-		owner.components.slipperyfeet.threshold = owner.components.slipperyfeet.threshold - TUNING.ANTLER_TREE_STICK_SLIPPINESS
+		owner.components.slipperyfeet:RemoveSlipperinessModifier(inst)
 	end
 end
 
 local function OnFinished(inst)
 	inst.SoundEmitter:PlaySound("dontstarve/common/gem_shatter")
 	inst:Remove()
+end
+
+local function OnEnabledSetBonus(inst)
+	inst:AddTag("noslip")
+	
+	if inst._repairtask == nil then
+		inst._repairtask = inst:DoPeriodicTask(TUNING.POLARGEM_EQUIPPABLE_REPAIR_RATE, function()
+			local owner = inst.components.inventoryitem:GetGrandOwner()
+			
+			if owner and owner.components.temperature and inst.components.equippable and inst.components.equippable:IsEquipped() then
+				local isfreezing = owner.components.temperature:GetCurrent() <= TUNING.POLARGEM_EQUIPPABLE_REPAIR_MIN_TEMPERATURE
+				
+				if isfreezing and inst.components.finiteuses then
+					inst.components.finiteuses:SetPercent(math.min(1, inst.components.finiteuses:GetPercent() + TUNING.POLARGEM_EQUIPPABLE_REPAIR_PERCENT))
+				end
+			end
+		end)
+	end
+	
+	inst._upgraded = true
+end
+
+local function OnDisabledSetBonus(inst)
+	inst:RemoveTag("noslip")
+	
+	if inst._repairtask then
+		inst._repairtask:Cancel()
+		inst._repairtask = nil
+	end
+	
+	inst._upgraded = nil
 end
 
 local function commonfn(name, tags)
@@ -68,7 +99,7 @@ local function commonfn(name, tags)
 		owner.AnimState:Hide("ARM_normal")
 		
 		if inst:HasTag("antlerstick") and owner.components.slipperyfeet then
-			owner.components.slipperyfeet.threshold = owner.components.slipperyfeet.threshold + TUNING.ANTLER_TREE_STICK_SLIPPINESS
+			owner.components.slipperyfeet:RemoveSlipperinessModifier(inst, TUNING.ANTLER_TREE_STICK_SLIPPINESS_STAFF)
 		end
 	end)
 	inst.components.equippable:SetOnUnequip(OnUnequip)
@@ -79,6 +110,11 @@ local function commonfn(name, tags)
 	inst:AddComponent("inspectable")
 	
 	inst:AddComponent("inventoryitem")
+	
+	inst:AddComponent("setbonus")
+	inst.components.setbonus:SetSetName(EQUIPMENTSETNAMES.POLARGEM)
+	inst.components.setbonus:SetOnEnabledFn(OnEnabledSetBonus)
+	inst.components.setbonus:SetOnDisabledFn(OnDisabledSetBonus)
 	
 	inst:AddComponent("shadowlevel")
 	inst.components.shadowlevel:SetDefaultLevel(TUNING.STAFF_SHADOW_LEVEL)

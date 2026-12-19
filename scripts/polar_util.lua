@@ -176,6 +176,28 @@ function EntityScript:GetDisplayName(...)
 	return IsTooDeepInSnow(self, ThePlayer) and STRINGS.NAMES.IN_POLARSNOW or OldGetDisplayName(self, ...)
 end
 
+--	Allowing items in hands to also count for the "polargem" item set (not doing this for all sets in case this is changed in future game updates...)
+--	also patched in SetBonus._HasSetBonus
+
+local OldEntityHasSetBonus = EntityHasSetBonus
+function EntityHasSetBonus(inst, setname, ...)
+	local inventory = inst.components.inventory
+	
+	if inventory and setname == EQUIPMENTSETNAMES.POLARGEM then
+		local head, body, hands = inventory.equipslots[EQUIPSLOTS.HEAD], inventory.equipslots[EQUIPSLOTS.BODY], inventory.equipslots[EQUIPSLOTS.HANDS]
+		
+		if hands and hands.components.setbonus and hands.components.setbonus.setname == setname then
+			if body and body.components.setbonus and body.components.setbonus.setname == setname then
+				return true
+			elseif head and head.components.setbonus and head.components.setbonus.setname == setname then
+				return true
+			end
+		end
+	end
+	
+	return OldEntityHasSetBonus(inst, setname, ...)
+end
+
 --	Misc
 
 local PENGUIN_ICE_TAGS = {"slipperyfeettarget"}

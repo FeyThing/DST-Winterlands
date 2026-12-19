@@ -129,7 +129,7 @@ PolarRecipe("polar_oceanfishingrod",		{Ingredient("fishingrod", 1), Ingredient("
 PolarRecipe("winters_fists_blueprint", 		{Ingredient("papyrus", 1), Ingredient("emperor_egg", 1)}, 	TECH.POLARAMULET_STATION, 	{nounlock = true, image = "blueprint_rare.tex", actionstr = "POLAREXCHANCESHOP", sg_state = "give", hint_msg = "NEEDSPOLARAMULET_STATION"}, {"CRAFTING_STATION"})
 
 PolarRecipe("polarcrownhat", 				{Ingredient("ice", 200), Ingredient("bluegem_overcharged", 1)}, 											TECH.LOST, 					{nounlock = true, actionstr = "POLAREXCHANCESHOP", sg_state = "give", hint_msg = "NEEDSPOLARAMULET_STATION"}, 	{"CRAFTING_STATION"})--{"ARMOUR", "MAGIC"}, {"dreadstonehat", "dreadstonehat"})
-PolarRecipe("frostwalkeramulet", 			{Ingredient("bluegem_shards", 3), Ingredient("bluegem_overcharged", 1)}, 									TECH.LOST, 					{nounlock = true, actionstr = "POLAREXCHANCESHOP", sg_state = "give", hint_msg = "NEEDSPOLARAMULET_STATION"}, 	{"CRAFTING_STATION"})--{"MAGIC"}, {"blueamulet"})
+PolarRecipe("frostwalkeramulet", 			{Ingredient("bluegem_shards", 3), Ingredient("bluegem_overcharged", 1), Ingredient("blueamulet", 1)}, 		TECH.LOST, 					{nounlock = true, actionstr = "POLAREXCHANCESHOP", sg_state = "give", hint_msg = "NEEDSPOLARAMULET_STATION"}, 	{"CRAFTING_STATION"})--{"MAGIC"}, {"blueamulet"})
 PolarRecipe("iciclestaff", 					{Ingredient("polar_dryice", 1), Ingredient("bluegem_overcharged", 1), Ingredient("deerclops_eyeball", 1)}, 	TECH.LOST, 					{nounlock = true, actionstr = "POLAREXCHANCESHOP", sg_state = "give", hint_msg = "NEEDSPOLARAMULET_STATION"}, 	{"CRAFTING_STATION"})--{"MAGIC"}, {"icestaff"})
 PolarRecipe("polaricestaff", 				{Ingredient("antler_tree_stick", 1), Ingredient("bluegem_overcharged", 1)}, 								TECH.LOST, 					{nounlock = true, actionstr = "POLAREXCHANCESHOP", sg_state = "give", hint_msg = "NEEDSPOLARAMULET_STATION"}, 	{"CRAFTING_STATION"})--{"MAGIC"}, {"icestaff"})
 PolarRecipe("polar_lavae_tooth", 			{Ingredient("lavae_egg", 1), Ingredient("redgem", 1)}, 														TECH.LOST, 					{product = "lavae_tooth", description = "polar_lavae_tooth", nounlock = true, actionstr = "POLAREXCHANCESHOP", sg_state = "give", hint_msg = "NEEDSPOLARAMULET_STATION"}, 	{"CRAFTING_STATION"})
@@ -191,7 +191,7 @@ AddDeconstructRecipe("polar_brazier", 			{Ingredient("boneshard", 3), Ingredient
 AddDeconstructRecipe("polaramulet", 			{Ingredient("rope", 3), Ingredient("nightmarefuel", 1)})
 AddDeconstructRecipe("polarbearhead", 			{Ingredient("polarbearfur", 4), Ingredient("twigs", 4)})
 AddDeconstructRecipe("polarmoosehat", 			{Ingredient("cutgrass", 6), Ingredient("boneshard", 4), Ingredient("polarflea", 2)})
-AddDeconstructRecipe("polarwalrushead", 		{Ingredient("walrus_tusk", 2), Ingredient("walrushat", 1), Ingredient("twigs", 4)})
+AddDeconstructRecipe("polarwalrushead", 		{Ingredient("walrus_tusk", 2), --[[Ingredient("walrushat", 1),]] Ingredient("twigs", 4)})
 AddDeconstructRecipe("tower_polar_flag", 		{Ingredient("tower_polar_flag_item", 1)})
 
 --	[ 	Construction Plans	]	--

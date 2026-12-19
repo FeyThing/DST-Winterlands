@@ -67,7 +67,8 @@ return {
 					height = 0,
 					visible = true,
 					properties = {
-						["data.named.name"] = "Herbert"
+						["data.named.name"] = "Herbert",
+						["data.makeherbert"] = "true"
 					}
 				}
 			}

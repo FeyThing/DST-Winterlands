@@ -485,6 +485,26 @@ local function StopPolarPlowing(inst)
 	end
 end
 
+local function IsHerbertFriend(item)
+	return item.prefab == "crab" or item.prefab == "wobster_sheller_land"
+end
+
+local function HerbertGetsAFriend(inst)
+	if inst.components.inventory and not inst.components.inventory:FindItem(IsHerbertFriend) then
+		local frend_prefab = PrefabExists("crab") and "crab" or "wobster_sheller_land"
+		local frend = SpawnPrefab(frend_prefab)
+		
+		if frend then
+			inst.components.inventory:GiveItem(frend)
+			
+			if frend.components.perishable then
+				frend.components.perishable:StopPerishing()
+				frend.components.perishable.paused = true
+			end
+		end
+	end
+end
+
 local function DoGrowl(inst)
 	inst.SoundEmitter:PlaySound(inst.sounds.growl)
 	
@@ -566,6 +586,9 @@ local function OnLoad(inst, data)
 		inst.wantstoteleport = data.wantstoteleport or inst.wantstoteleport
 		if data.colour then
 			inst:SetPainting(data.colour)
+		end
+		if data.makeherbert then
+			inst:HerbertGetsAFriend()
 		end
 	end
 end
@@ -785,6 +808,7 @@ local function fn()
 	inst.SetPainting = SetPainting
 	inst.StartPolarPlowing = StartPolarPlowing
 	inst.StopPolarPlowing = StopPolarPlowing
+	inst.HerbertGetsAFriend = HerbertGetsAFriend -- Yknow why not
 	
 	inst._infighting_guilty_task = nil
 	inst.inittask = inst:DoTaskInTime(0, OnInit)

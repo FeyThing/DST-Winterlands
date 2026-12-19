@@ -53,7 +53,7 @@ function c_polartime(player)
 end
 
 --	We love casting spellz
-function c_icewizard(player)
+function c_icewizard(player, percent)
 	player = ListingOrConsolePlayer(player)
 	
 	local items = {"polaricestaff", "iciclestaff", "polarcrownhat", "frostwalkeramulet"}
@@ -67,6 +67,16 @@ function c_icewizard(player)
 				
 				if has == 0 then
 					local item = c_give(v, nil, true)
+					
+					if percent then
+						if item.components.armor then -- Percent for easy setbonus repair testing
+							item.components.armor:SetPercent(percent)
+						elseif item.components.fueled then
+							item.components.fueled:SetPercent(percent)
+						elseif item.components.finiteuses then
+							item.components.finiteuses:SetPercent(percent)
+						end
+					end
 					
 					local equipslot = (item and item.components.equippable) and item.components.equippable.equipslot
 					if equipslot and player.components.inventory:GetEquippedItem(equipslot) == nil then

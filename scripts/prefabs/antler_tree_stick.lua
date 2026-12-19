@@ -19,7 +19,7 @@ local function OnEquip(inst, owner)
 	owner.AnimState:Hide("ARM_normal")
 	
 	if owner.components.slipperyfeet then
-		owner.components.slipperyfeet.threshold = owner.components.slipperyfeet.threshold + TUNING.ANTLER_TREE_STICK_SLIPPINESS
+		owner.components.slipperyfeet:SetSlipperinessModifier(inst, TUNING.ANTLER_TREE_STICK_SLIPPINESS)
 	end
 	if inst._owner then
 		inst:RemoveEventCallback("locomote", inst._onlocomote, inst._owner)
@@ -38,7 +38,7 @@ local function OnUnequip(inst, owner)
 	owner.AnimState:Show("ARM_normal")
 	
 	if owner.components.slipperyfeet then
-		owner.components.slipperyfeet.threshold = owner.components.slipperyfeet.threshold - TUNING.ANTLER_TREE_STICK_SLIPPINESS
+		owner.components.slipperyfeet:RemoveSlipperinessModifier(inst)
 	end
 	if inst.components.fueled then
 		inst.components.fueled:StopConsuming()

@@ -68,6 +68,22 @@ local function DoPolarIcePlow(inst, doer, duration) -- Doer can be polarice_plow
 	inst.polarice_plow = nil
 end
 
+local function StartPolarIcePlow(inst, doer) -- Doer should always be iceplow
+	local x, y, z = inst.Transform:GetWorldPosition()
+	
+	local fx = SpawnPrefab("ice_crack_grid_fx")
+	fx.Transform:SetPosition(x, y, z)
+	fx.Transform:SetRotation(math.random(360))
+	
+	SpawnPrefab("fx_ice_crackle").Transform:SetPosition(x, y, z)
+	
+	if doer.plow_target_fx == nil then
+		doer.plow_target_fx = {}
+	end
+	
+	table.insert(doer.plow_target_fx, fx)
+end
+
 local function OnFinished(inst, worker)
 	local pt = inst:GetPosition()
 	
@@ -142,14 +158,21 @@ local function PolarInit(inst)
 	inst._polartask = inst:DoPeriodicTask(FRAMES, OnSnowLevel_Internal) -- OnSnowLevel still needs to loop while snowlevel is static, for plow update
 end
 
+local function PolarIcePlow_Valid(inst, deployer, iceplow)
+	return inst.AnimState:IsCurrentAnimation("frozen")
+end
+
 for i, prefab in ipairs(ponds) do
 	ENV.AddPrefabPostInit(prefab, function(inst)
+		inst:AddTag("polariceplow_workable")
 		inst:AddTag("snowblocker")
 		
 		if OldCanMouseThrough == nil then
 			OldCanMouseThrough = inst.CanMouseThrough
 		end
 		inst.CanMouseThrough = CanMouseThrough
+		
+		inst.PolarIcePlow_Valid = PolarIcePlow_Valid
 		
 		inst._snowblockrange = net_smallbyte(inst.GUID, prefab.."._snowblockrange")
 		inst._snowblockrange:set(5)
@@ -180,6 +203,7 @@ for i, prefab in ipairs(ponds) do
 		end
 		
 		inst.DoPolarIcePlow = DoPolarIcePlow
+		inst.StartPolarIcePlow = StartPolarIcePlow
 		
 		inst:DoTaskInTime(0.1, PolarInit)
 	end)

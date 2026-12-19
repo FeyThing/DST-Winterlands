@@ -208,6 +208,7 @@ local states = {
 				
 				if target and target:IsValid() then
 					inst.Transform:SetRotation(inst:GetAngleToPoint(target.Transform:GetWorldPosition()))
+					inst.sg.statemem.chomprotation = inst.Transform:GetRotation() -- Idk why, but since HN they rotates during the lunge...
 				end
 			end),
 			TimeEvent(20 * FRAMES, function(inst)
@@ -230,6 +231,9 @@ local states = {
 		},
 		
 		onupdate = function(inst)
+			if inst.sg.statemem.chomprotation then
+				inst.Transform:SetRotation(inst.sg.statemem.chomprotation)
+			end
 			if inst.sg.statemem.chomptargets then
 				local x, y, z = inst.Transform:GetWorldPosition()
 				local angle = inst.Transform:GetRotation()

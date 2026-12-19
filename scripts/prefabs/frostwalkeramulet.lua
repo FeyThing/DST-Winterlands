@@ -39,7 +39,7 @@ local function OnEquip(inst, owner)
 	inst.icebrigde_task = inst:DoPeriodicTask(0.25, function() inst:FormIceBridge(owner) end)
 	
 	if owner.components.slipperyfeet then
-		owner.components.slipperyfeet.threshold = owner.components.slipperyfeet.threshold + TUNING.FROSTWALKERAMULET_SLIPPINESS
+		owner.components.slipperyfeet:SetSlipperinessModifier(inst, TUNING.FROSTWALKERAMULET_SLIPPINESS)
 	end
 end
 
@@ -56,8 +56,39 @@ local function OnUnequip(inst, owner)
 	end
 	
 	if owner.components.slipperyfeet then
-		owner.components.slipperyfeet.threshold = owner.components.slipperyfeet.threshold - TUNING.FROSTWALKERAMULET_SLIPPINESS
+		owner.components.slipperyfeet:RemoveSlipperinessModifier(inst)
 	end
+end
+
+local function OnEnabledSetBonus(inst)
+	inst:AddTag("noslip")
+	
+	if inst._repairtask == nil then
+		inst._repairtask = inst:DoPeriodicTask(TUNING.POLARGEM_EQUIPPABLE_REPAIR_RATE, function()
+			local owner = inst.components.inventoryitem:GetGrandOwner()
+			
+			if owner and owner.components.temperature and inst.components.equippable and inst.components.equippable:IsEquipped() then
+				local isfreezing = owner.components.temperature:GetCurrent() <= TUNING.POLARGEM_EQUIPPABLE_REPAIR_MIN_TEMPERATURE
+				
+				if isfreezing and inst.components.fueled then
+					inst.components.fueled:SetPercent(math.min(1, inst.components.fueled:GetPercent() + TUNING.POLARGEM_EQUIPPABLE_REPAIR_PERCENT))
+				end
+			end
+		end)
+	end
+	
+	inst._upgraded = true
+end
+
+local function OnDisabledSetBonus(inst)
+	inst:RemoveTag("noslip")
+	
+	if inst._repairtask then
+		inst._repairtask:Cancel()
+		inst._repairtask = nil
+	end
+	
+	inst._upgraded = nil
 end
 
 local function OnLanded(inst)
@@ -106,6 +137,9 @@ local function fn()
 	inst.AnimState:SetBuild("torso_frostwalker_amulet")
 	inst.AnimState:PlayAnimation("idle")
 	
+	inst:AddTag("HASHEATER")
+	inst:AddTag("frostwalkeramulet")
+	
 	inst.foleysound = "dontstarve/movement/foley/jewlery"
 	
 	MakeInventoryFloatable(inst, "med", nil, 0.6)
@@ -131,7 +165,17 @@ local function fn()
 	inst.components.fueled:SetDepletedFn(inst.Remove)
 	inst.components.fueled:SetFirstPeriod(TUNING.TURNON_FUELED_CONSUMPTION, TUNING.TURNON_FULL_FUELED_CONSUMPTION)
 	
+	inst:AddComponent("heater")
+	inst.components.heater:SetThermics(false, true)
+	inst.components.heater.equippedheat = TUNING.BLUEGEM_COOLER
+	inst.components.heater.equippedheataffectsinventory = true
+	
 	inst:AddComponent("inventoryitem")
+	
+	inst:AddComponent("setbonus")
+	inst.components.setbonus:SetSetName(EQUIPMENTSETNAMES.POLARGEM)
+	inst.components.setbonus:SetOnEnabledFn(OnEnabledSetBonus)
+	inst.components.setbonus:SetOnDisabledFn(OnDisabledSetBonus)
 	
 	inst:AddComponent("shadowlevel")
 	inst.components.shadowlevel:SetDefaultLevel(TUNING.AMULET_SHADOW_LEVEL)

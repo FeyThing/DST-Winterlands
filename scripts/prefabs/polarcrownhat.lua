@@ -68,6 +68,37 @@ local function OnDischarged(inst)
 	inst:StopForceField()
 end
 
+local function OnEnabledSetBonus(inst)
+	inst:AddTag("noslip")
+	
+	if inst._repairtask == nil then
+		inst._repairtask = inst:DoPeriodicTask(TUNING.POLARGEM_EQUIPPABLE_REPAIR_RATE, function()
+			local owner = inst.components.inventoryitem:GetGrandOwner()
+			
+			if owner and owner.components.temperature and inst.components.equippable and inst.components.equippable:IsEquipped() then
+				local isfreezing = owner.components.temperature:GetCurrent() <= TUNING.POLARGEM_EQUIPPABLE_REPAIR_MIN_TEMPERATURE
+				
+				if isfreezing and inst.components.armor then
+					inst.components.armor:SetPercent(math.min(1, inst.components.armor:GetPercent() + TUNING.POLARGEM_EQUIPPABLE_REPAIR_PERCENT))
+				end
+			end
+		end)
+	end
+	
+	inst._upgraded = true
+end
+
+local function OnDisabledSetBonus(inst)
+	inst:RemoveTag("noslip")
+	
+	if inst._repairtask then
+		inst._repairtask:Cancel()
+		inst._repairtask = nil
+	end
+	
+	inst._upgraded = nil
+end
+
 local function TryBreak(inst, owner, data)
 	if data and not data.redirected and math.random() < TUNING.ARMOR_POLARCROWNHAT_BREAK_CHANCE then
 		inst:StopForceField()
@@ -186,6 +217,11 @@ local function fn()
 	inst:AddComponent("rechargeable")
 	inst.components.rechargeable:SetOnChargedFn(OnCharged)
 	inst.components.rechargeable:SetOnDischargedFn(OnDischarged)
+	
+	inst:AddComponent("setbonus")
+	inst.components.setbonus:SetSetName(EQUIPMENTSETNAMES.POLARGEM)
+	inst.components.setbonus:SetOnEnabledFn(OnEnabledSetBonus)
+	inst.components.setbonus:SetOnDisabledFn(OnDisabledSetBonus)
 	
 	inst:AddComponent("tradable")
 	

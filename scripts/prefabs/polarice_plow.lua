@@ -7,9 +7,7 @@ local prefabs = {
 	"polarice_plow_item_placer",
 }
 
-local POND_DIST = TUNING.POLARICE_PLOW_PONDDIST
-local POND_TAGS = {"pond"}
-local ICE_PROTECT_TAGS = {"icecaveshelter", "polariceplow"}
+local PLOW_TARGET_TAGS = {"polariceplow_workable"}
 
 local function OnHammered(inst)
 	local x, y, z = inst.Transform:GetWorldPosition()
@@ -24,12 +22,12 @@ local function OnHammered(inst)
 		item.Transform:SetPosition(x, y, z)
 	end
 	
-	if inst.plow_pond_fx then
-		for i, v in ipairs(inst.plow_pond_fx) do
+	if inst.plow_target_fx then
+		for i, v in ipairs(inst.plow_target_fx) do
 			v:Remove()
 		end
 	end
-	inst.plow_pond_fx = nil
+	inst.plow_target_fx = nil
 	
 	inst:Remove()
 end
@@ -44,18 +42,18 @@ end
 local function Finished(inst, force_fx)
 	local x, y, z = inst.Transform:GetWorldPosition()
 	
-	if inst.plow_pond then
+	if inst.plow_target then
 		inst.SoundEmitter:PlaySound("dontstarve_DLC001/common/iceboulder_smash")
-		if inst.plow_pond:IsValid() and inst.plow_pond.DoPolarIcePlow then
-			inst.plow_pond:DoPolarIcePlow(inst)
+		if inst.plow_target:IsValid() and inst.plow_target.DoPolarIcePlow then
+			inst.plow_target:DoPolarIcePlow(inst)
 		end
 	end
-	if inst.plow_pond_fx then
-		for i, v in ipairs(inst.plow_pond_fx) do
+	if inst.plow_target_fx then
+		for i, v in ipairs(inst.plow_target_fx) do
 			v:Remove()
 		end
 	end
-	inst.plow_pond_fx = nil
+	inst.plow_target_fx = nil
 	
 	if inst.deploy_item_save_record then
 		local item = SpawnSaveRecord(inst.deploy_item_save_record)
@@ -96,7 +94,7 @@ local function DoDrilling(inst)
 		fx_time = TUNING.POLARICE_PLOW_DRILLING_DURATION - inst.components.timer:GetTimeLeft("drilling")
 	end
 	
-	if not inst.plow_pond then
+	if not inst.plow_target then
 		local pt = inst:GetPosition()
 		TheWorld:PushEvent("ms_starticefishingsurprise", {pt = pt, plow = inst})
 	end
@@ -121,11 +119,24 @@ local function StartUp(inst)
 end
 
 local function DoBreakIce(inst, tx, ty, delay)
-	if TheWorld.Map:GetTile(tx, ty) == WORLD_TILES.POLAR_ICE then
-		inst._ice_demolished = inst._ice_demolished + 1
-		
-		TheWorld.components.polarice_manager:StartDestroyingIceAtTile(tx, ty, TUNING.POLAR_ICEGEN_DEFAULT_HOLE_TIME - delay, delay)
+	local tile = TheWorld.Map:GetTile(tx, ty)
+	local cx, cy, cz = TheWorld.Map:GetTileCenterPoint(tx, ty)
+	
+	if TheWorld.Map:IsDemoleishableIceAtPoint(cx, cy, cz, nil, {inst}) then
+		if TheWorld.components.polarice_manager and tile == WORLD_TILES.POLAR_ICE then
+			inst._ice_demolished = inst._ice_demolished + 1
+			TheWorld.components.polarice_manager:StartDestroyingIceAtTile(tx, ty, TUNING.POLAR_ICEGEN_DEFAULT_HOLE_TIME - delay, delay)
+			
+			return true
+		elseif TheWorld.components.oceanicemanager and tile == WORLD_TILES.OCEAN_ICE then
+			inst._ice_demolished = inst._ice_demolished + 1
+			TheWorld.components.oceanicemanager:QueueDestroyForIceAtPoint(cx, cy, cz, {destroytime = delay})
+			
+			return true
+		end
 	end
+	
+	return false
 end
 
 local function BreakIce(inst)
@@ -133,7 +144,10 @@ local function BreakIce(inst)
 	local tx, ty = TheWorld.Map:GetTileCoordsAtPoint(x, y, z)
 	local step = inst.break_step or 1
 	
-	if not inst.plow_pond and TheWorld.components.polarice_manager then
+	inst:BreakIceShadows()
+	local plow_target = inst.plow_target
+	
+	if not plow_target and TheWorld.components.polarice_manager then
 		inst._ice_demolished = 0
 		
 		if step == 1 then
@@ -160,37 +174,54 @@ local function BreakIce(inst)
 				inst._pushed_icesurprise = true
 			end
 		end
-	elseif inst.plow_pond then
-		local fx = SpawnPrefab("ice_crack_grid_fx")
-		fx.Transform:SetPosition(x, y, z)
-		fx.Transform:SetRotation(math.random(360))
+	elseif plow_target then
+		inst._ice_harvested = (inst._ice_harvested or 0) + (plow_target.polariceplow_harvestable_ice or 2)
 		
-		SpawnPrefab("fx_ice_crackle").Transform:SetPosition(x, y, z)
-		
-		inst._ice_harvested = (inst._ice_harvested or 0) + 2
-		if inst.plow_pond_fx == nil then
-			inst.plow_pond_fx = {}
+		if plow_target.StartPolarIcePlow then
+			plow_target:StartPolarIcePlow(inst)
 		end
-		
-		table.insert(inst.plow_pond_fx, fx)
 	end
 	
 	inst.break_step = step + 1
 end
 
+local ICE_SHADOW_TAGS = {"polariceplow_workable"}
+local ICE_SHADOW_NOT_TAGS = {"FX", "INLIMBO", "pond"}
+
+local function BreakIceShadows(inst)
+	local x, y, z = inst.Transform:GetWorldPosition()
+	local ents = TheSim:FindEntities(x, y, z, TUNING.POLARICE_PLOW_ICE_SHADOWS_DIST, ICE_SHADOW_TAGS, ICE_SHADOW_NOT_TAGS)
+	
+	for i, v in ipairs(ents) do
+		if v.components.workable then
+			local vx, vy, vz = v.Transform:GetWorldPosition()
+			local dx, dz = vx - x, vz - z
+			
+			local dist = math.sqrt(dx * dx + dz * dz)
+			local delay = 0.5 + (dist / TUNING.POLARICE_PLOW_ICE_SHADOWS_DIST) * 1.5
+			
+			inst:DoTaskInTime(delay, function()
+				if v:IsValid() and v.components.workable and v.components.workable:CanBeWorked() then
+					v.components.workable:WorkedBy(inst, 1)
+				end
+			end)
+		end
+	end
+end
+
 local function OnSave(inst, data)
 	data.deploy_item = inst.deploy_item_save_record
-	data.haspond = inst.plow_pond ~= nil
+	data.hastarget = inst.plow_target ~= nil
 end
 
 local function OnLoadPostPass(inst, newents, data)
 	if data then
 		inst.deploy_item_save_record = data.deploy_item
-		if data.haspond then
-			local pond = GetClosestInstWithTag(POND_TAGS, inst, 1)
+		if data.hastarget then
+			local target = GetClosestInstWithTag(PLOW_TARGET_TAGS, inst, 1)
 			
-			inst.plow_pond = pond
-			pond.polarice_plow = inst
+			inst.plow_target = target
+			target.polarice_plow = inst
 		end
 	end
 	
@@ -245,6 +276,7 @@ local function main_fn()
 	MakeLargePropagator(inst)
 	
 	inst.BreakIce = BreakIce
+	inst.BreakIceShadows = BreakIceShadows
 	inst.OnSave = OnSave
 	inst.OnLoadPostPass = OnLoadPostPass
 	
@@ -258,13 +290,13 @@ end
 local function OnDeploy(inst, pt, deployer)
 	local cx, cy, cz
 	
-	local ponds = TheSim:FindEntities(pt.x, 0, pt.z, POND_DIST, POND_TAGS)
-	local pond
+	local targets = TheSim:FindEntities(pt.x, 0, pt.z, TUNING.POLARICE_PLOW_TARGET_DIST, PLOW_TARGET_TAGS)
+	local target
 	
-	for i, v in ipairs(ponds) do
-		if (v.frozen or v.AnimState:IsCurrentAnimation("frozen")) and not (v.polarice_plow and v.polarice_plow:IsValid()) then
+	for i, v in ipairs(targets) do
+		if not (v.polarice_plow and v.polarice_plow:IsValid()) and (v.PolarIcePlow_Valid == nil or v:PolarIcePlow_Valid(deployer, inst)) then
 			cx, cy, cz = v.Transform:GetWorldPosition()
-			pond = v
+			target = v
 			
 			break
 		end
@@ -274,10 +306,11 @@ local function OnDeploy(inst, pt, deployer)
 		cx, cy, cz = TheWorld.Map:GetTileCenterPoint(pt:Get())
 		local tx, ty = TheWorld.Map:GetTileCoordsAtPoint(cx, cy, cz)
 		
-		local valid = TheWorld.Map:GetTile(tx, ty) == WORLD_TILES.POLAR_ICE
+		local valid = TheWorld.Map:IsDemoleishableIceAtPoint(cx, cy, cz)
+		--[[local valid = TheWorld.Map:GetTile(tx, ty) == WORLD_TILES.POLAR_ICE
 		if valid and #TheSim:FindEntities(cx, cy, cz, 12, nil, nil, ICE_PROTECT_TAGS) > 0 then
 			valid = false
-		end
+		end]]
 		
 		if valid then
 			for dx = -1, 1 do
@@ -315,12 +348,12 @@ local function OnDeploy(inst, pt, deployer)
 	local obj = SpawnPrefab("polarice_plow")
 	obj.Transform:SetPosition(cx, cy, cz)
 	
-	if pond then
-		obj.plow_pond = pond
-		pond.polarice_plow = obj
+	if target then
+		obj.plow_target = target
+		target.polarice_plow = obj
 	end
 	
-	inst.components.finiteuses:Use(1)
+	inst.components.finiteuses:Use(1 * (target and (target.polariceplow_usemult or TUNING.POLARICE_PLOW_TARGET_USE_MULT) or 1))
 	
 	if inst:IsValid() then
 		obj.deploy_item_save_record = inst:GetSaveRecord()
@@ -341,9 +374,10 @@ local function OnPickup(inst, owner)
 end
 
 local function can_plow_tile(inst, pt, mouseover, deployer)
-	local ponds = TheSim:FindEntities(pt.x, 0, pt.z, POND_DIST, POND_TAGS)
-	for i, v in ipairs(ponds) do
-		if v.AnimState:IsCurrentAnimation("frozen") then
+	local targets = TheSim:FindEntities(pt.x, 0, pt.z, TUNING.POLARICE_PLOW_TARGET_DIST, PLOW_TARGET_TAGS)
+	
+	for i, v in ipairs(targets) do
+		if v.PolarIcePlow_Valid == nil or v:PolarIcePlow_Valid(deployer, inst) then
 			return true
 		end
 	end
@@ -411,21 +445,46 @@ end
 
 local function placer_onupdatetransform(inst)
 	local pos = inst:GetPosition()
-	local ponds = TheSim:FindEntities(pos.x, 0, pos.z, POND_DIST, POND_TAGS)
+	local targets = TheSim:FindEntities(pos.x, 0, pos.z, TUNING.POLARICE_PLOW_TARGET_DIST, PLOW_TARGET_TAGS)
+	local oldtarget = inst._placer_plowtarget
+	local target
 	
-	for i, v in ipairs(ponds) do
-		if v.AnimState:IsCurrentAnimation("frozen") then
-			inst.Transform:SetPosition(v.Transform:GetWorldPosition())
+	for i, v in ipairs(targets) do
+		if v.PolarIcePlow_Valid == nil or v:PolarIcePlow_Valid(nil, inst) then
+			target = v
+			
+			inst.Transform:SetPosition(target.Transform:GetWorldPosition())
 			inst.outline.AnimState:SetMultColour(1, 1, 1, 0)
-			return
+			
+			if target.AnimState then
+				target.AnimState:SetAddColour(0.25, 0.75, 0, 1)
+			end
+			inst._placer_plowtarget = target
+			
+			break
 		end
 	end
 	
-	inst.outline.AnimState:SetMultColour(1, 1, 1, 1)
+	if oldtarget and oldtarget ~= target and oldtarget.AnimState then
+		oldtarget.AnimState:SetAddColour(0, 0, 0, 1)
+	end
+	if not target then
+		inst.outline.AnimState:SetMultColour(1, 1, 1, 1)
+	end
 end
 
 local function placer_override_build_point(inst)
 	return inst:GetPosition()
+end
+
+local function OnRemoved(inst)
+	local target = inst._placer_plowtarget
+	
+	if target and target.AnimState then
+		target.AnimState:SetAddColour(0, 0, 0, 1)
+	end
+	
+	inst._placer_plowtarget = nil
 end
 
 local function placer_fn()
@@ -456,6 +515,8 @@ local function placer_fn()
 	inst.outline.entity:SetParent(inst.entity)
 	
 	inst.components.placer:LinkEntity(inst.outline)
+	
+	inst:ListenForEvent("onremove", OnRemoved)
 	
 	return inst
 end
